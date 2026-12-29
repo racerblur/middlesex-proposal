@@ -120,5 +120,5 @@ function render(k,scroll=true){clearChallenge();current=k;document.querySelector
  if($('#another'))$('#another').onclick=()=>{delete completed[k];delete drafts[k];delete steps[k];render(k)};
 
 }
-function route(){if(pending){location.hash=current;return;}if(sections[current])capture(current);let k=location.hash.slice(1)||'home';if(k==='paths'){if(current!=='home')render('home');requestAnimationFrame(()=>$('#paths')?.scrollIntoView());return;}render(k==='home'||Object.hasOwn(sections,k)?k:'home');}
-$('.skip').addEventListener('click',e=>{e.preventDefault();main.focus({preventScroll:true});main.scrollIntoView({block:'start'});});window.addEventListener('hashchange',route);route();
+function route(initial=false){if(pending){location.hash=current;return;}if(sections[current])capture(current);let k=location.hash.slice(1)||'home';if(k==='paths'){if(current!=='home')render('home');requestAnimationFrame(()=>$('#paths')?.scrollIntoView());return;}render(k==='home'||Object.hasOwn(sections,k)?k:'home',!initial);}
+$('.skip').addEventListener('click',e=>{e.preventDefault();main.focus({preventScroll:true});main.scrollIntoView({block:'start'});});window.addEventListener('hashchange',()=>route());route(true);
