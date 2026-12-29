@@ -2,7 +2,7 @@ const {chromium}=require('playwright');
 const fs=require('fs'),vm=require('vm'),assert=require('node:assert/strict'),path=require('path');
 const root=path.resolve(__dirname,'..');
 (async()=>{
-const browser=await chromium.launch({headless:true,args:['--no-sandbox']});
+const browser=await chromium.launch({headless:true,args:['--no-sandbox'],...(process.env.CHROMIUM_PATH?{executablePath:process.env.CHROMIUM_PATH}:{})});
 const context=await browser.newContext({viewport:{width:390,height:844}});
 const page=await context.newPage(), errors=[], records=new Map(); let failOnce=true;
 page.on('pageerror',err=>errors.push(err.message));
@@ -35,6 +35,26 @@ assert.equal(await page.locator('h1').innerText(),'Help us make it happen.');
 for(const kind of ['maker','volunteer','sponsor','leadership']){
  await page.locator('nav a[href="#'+kind+'"]').click();
  await page.locator('#application').waitFor();
+ // Measure actual browser scroll position and tab geometry on desktop and mobile.
+ for(const width of [1280,390]){
+  await page.setViewportSize({width,height:844});
+  await page.evaluate(()=>{
+   const shell=document.querySelector('#application-area');
+   shell.dataset.testMounted='true';
+   window.scrollTo(0,shell.getBoundingClientRect().top+window.scrollY-100);
+  });
+  const position=()=>page.evaluate(()=>({scroll:window.scrollY,top:document.querySelector('.steps').getBoundingClientRect().top}));
+  const before=await position();
+  for(const n of [2,0]){
+   await page.locator('[data-step="'+n+'"]').click();
+   await page.evaluate(()=>new Promise(requestAnimationFrame));
+   const after=await position();
+   assert.ok(Math.abs(after.scroll-before.scroll)<=1,kind+' stable scroll at '+width);
+   assert.ok(Math.abs(after.top-before.top)<=1,kind+' stable tab position at '+width);
+   assert.equal(await page.locator('#application-area').getAttribute('data-test-mounted'),'true');
+  }
+ }
+
  const first=page.locator('input[name=name]');
  await page.locator('button[type=submit]').click();
  assert.ok(await page.locator('#form-error').innerText());
@@ -68,3 +88,4 @@ for(const kind of ['maker','volunteer','sponsor','leadership']){
 }
 assert.equal(records.size,4);assert.deepEqual(errors,[]);await browser.close();
 })().catch(err=>{console.error(err);process.exit(1)});
+

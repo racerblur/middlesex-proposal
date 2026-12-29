@@ -14,3 +14,9 @@ main:focus{outline:none}.steps button:disabled{opacity:.58;cursor:not-allowed}.s
 [aria-invalid="true"]{border-color:#ffc0c0!important;outline:2px solid #ffc0c0}
 #review-message:empty{display:none}
 @media(max-width:520px){.steps button{flex:1 1 42%;min-width:0;font-size:14px}.links a{display:inline-flex;align-items:center;min-height:44px}.form-panel h2{font-size:23px}}
+/* Preserve layout and scroll position during application step changes. */
+html{scrollbar-gutter:stable}
+#application-area{overflow-anchor:none}
+#step-content{min-height:calc(100vh - 120px)}
+.steps button,.steps button.current{border-width:2px;font-weight:600}
+#challenge{min-height:65px}

@@ -71,7 +71,9 @@ function control(f,data){const v=data[f.id]??'',id='f-'+f.id,req=f.required?'req
  if(f.type==='checks'){ctl=`<fieldset class="form-group" style="margin:0;border:0;padding:0"><legend class="label">${label}</legend><div class="checks">${f.options.map((o,i)=>`<label for="${id}-${i}"><input id="${id}-${i}" type="checkbox" name="${f.id}" value="${E(o)}" ${Array.isArray(v)&&v.includes(o)?'checked':''}> ${E(o)}</label>`).join('')}</div></fieldset>`;}
  else{let inp=f.type==='textarea'?`<textarea id="${id}" name="${f.id}" maxlength="4000" rows="4" ${req}>${E(v)}</textarea>`:f.type==='select'?`<select id="${id}" name="${f.id}" ${req}><option value="">Select an option</option>${f.options.map(o=>`<option ${v===o?'selected':''}>${E(o)}</option>`).join('')}</select>`:`<input id="${id}" name="${f.id}" type="${f.type}" value="${E(v)}" ${f.type==='number'?`min="${f.min??0}" max="100000" step="1"`:'maxlength="250"'} ${req}>`;ctl=`<label for="${id}">${label}</label>${inp}`;}
  return `<div class="field ${f.full?'full':''}">${ctl}</div>`;}
-function page(k){const s=sections[k],idx=steps[k]??0,data=drafts[k]??{},step=s.steps[idx],finish=idx===s.steps.length-1;return head(k)+`<section class="section"><div class="wrap">${k==='leadership'?leaderIntro():''}<div class="layout" id="application-area"><div><div class="steps" role="group" aria-label="Application sections">${s.steps.map((x,i)=>`<button type="button" data-step="${i}" class="${i===idx?'current':stepIssue(k,i,data)?'':'done'}" aria-current="${i===idx?'step':'false'}">${E(x.name)}</button>`).join('')}</div><div class="form-panel"><h2 id="step-heading" tabindex="-1">${E(step.name)}</h2><p class="muted step-help">Choose any section above. Your answers stay in this session; all required fields must be complete before submitting.</p><div class="actions" style="justify-content:space-between"><p class="progress">Step ${idx+1} of ${s.steps.length} · * Required fields</p></div><form id="application" novalidate aria-labelledby="step-heading"><p id="form-error" role="alert" style="color:#ffc0c0"></p>${step.groups.map(([name,fs])=>`<fieldset class="form-group"><legend>${E(name)}</legend><div class="fields">${fs.map(f=>control(f,data)).join('')}</div></fieldset>`).join('')}${finish?`<label class="consent"><input type="checkbox" name="consent" required ${data.consent?'checked':''}> I understand this is an expression of interest, subject to review and approval. I agree that the organizing team may use my responses to review and contact me about this event.</label><div class="divider"></div><div id="challenge" aria-label="Application verification"></div>`:''}<div class="actions">${idx?'<button type="button" class="secondary" id="back">Back</button>':''}<button type="submit">${finish?'Submit application':'Continue'}</button></div></form></div></div><aside class="sidebar"><div class="aside"><h3>Before you apply</h3><ul>${s.aside.map(x=>`<li>${E(x)}</li>`).join('')}</ul></div><div class="aside"><h3>Your information</h3><p>Your application is shared with authorized festival organizers for planning and follow-up. Please do not include sensitive personal, financial or medical information. No payment is requested.</p></div></aside></div></div></section>`;}
+function stepTabs(k){const s=sections[k],idx=steps[k]??0,data=drafts[k]??{};return `<div class="steps" role="group" aria-label="Application sections">${s.steps.map((x,i)=>`<button type="button" data-step="${i}" class="${i===idx?'current':stepIssue(k,i,data)?'':'done'}" aria-current="${i===idx?'step':'false'}">${E(x.name)}</button>`).join('')}</div>`;}
+function stepPanel(k){const s=sections[k],idx=steps[k]??0,data=drafts[k]??{},step=s.steps[idx],finish=idx===s.steps.length-1;return `<div class="form-panel"><h2 id="step-heading" tabindex="-1">${E(step.name)}</h2><p class="muted step-help">Choose any section above. Your answers stay in this session; all required fields must be complete before submitting.</p><div class="actions" style="justify-content:space-between"><p class="progress">Step ${idx+1} of ${s.steps.length} · * Required fields</p></div><form id="application" novalidate aria-labelledby="step-heading"><p id="form-error" role="alert" style="color:#ffc0c0"></p>${step.groups.map(([name,fs])=>`<fieldset class="form-group"><legend>${E(name)}</legend><div class="fields">${fs.map(f=>control(f,data)).join('')}</div></fieldset>`).join('')}${finish?`<label class="consent"><input type="checkbox" name="consent" required ${data.consent?'checked':''}> I understand this is an expression of interest, subject to review and approval. I agree that the organizing team may use my responses to review and contact me about this event.</label><div class="divider"></div><div id="challenge" aria-label="Application verification"></div>`:''}<div class="actions">${idx?'<button type="button" class="secondary" id="back">Back</button>':''}<button type="submit">${finish?'Submit application':'Continue'}</button></div></form></div>`;}
+function page(k){const s=sections[k];return head(k)+`<section class="section"><div class="wrap">${k==='leadership'?leaderIntro():''}<div class="layout" id="application-area"><div id="application-column">${stepTabs(k)}<div id="step-content">${stepPanel(k)}</div></div><aside class="sidebar"><div class="aside"><h3>Before you apply</h3><ul>${s.aside.map(x=>`<li>${E(x)}</li>`).join('')}</ul></div><div class="aside"><h3>Your information</h3><p>Your application is shared with authorized festival organizers for planning and follow-up. Please do not include sensitive personal, financial or medical information. No payment is requested.</p></div></aside></div></div></section>`;}
 function capture(k){const form=$('#application');if(!form)return;const d=new FormData(form),step=sections[k].steps[steps[k]??0],obj=drafts[k]??{};for(const f of step.groups.flatMap(g=>g[1]))obj[f.id]=f.type==='checks'?d.getAll(f.id):form.elements.namedItem(f.id)?.validity?.badInput?'INVALID_NUMBER':String(d.get(f.id)??'');if(form.elements.namedItem('consent'))obj.consent=d.has('consent');drafts[k]=obj;}
 // Validate every section from stored values, including sections skipped by direct navigation.
 function fieldIssue(f,data){
@@ -95,14 +97,32 @@ function stepIssue(k,i,data=drafts[k]??{}){
  return null;
 }
 function showIssue(k,issue){
- if((steps[k]??0)!==issue.index){steps[k]=issue.index;render(k,false);}
+ if((steps[k]??0)!==issue.index){steps[k]=issue.index;updateStep(k);}
  const msg=$('#form-error');msg.textContent=sections[k].steps[issue.index].name+': '+issue.label+' — '+issue.msg;
  const target=document.querySelector('#application [name="'+issue.id+'"]');
  if(target){target.setAttribute('aria-invalid','true');target.setAttribute('aria-describedby','form-error');target.focus();}else msg.scrollIntoView({block:'center'});
 }
-function goStep(k,index){if(pending)return;
- capture(k);steps[k]=index;render(k,false);
- const heading=$('#step-heading');heading.focus({preventScroll:true});$('#application-area').scrollIntoView({block:'start'});
+// Keep the page, sidebar and tabs mounted; replace only the active form.
+function updateStep(k){
+ clearChallenge();
+ const idx=steps[k]??0,data=drafts[k]??{};
+ document.querySelectorAll('[data-step]').forEach(b=>{
+  const i=Number(b.dataset.step);
+  b.classList.toggle('current',i===idx);b.classList.toggle('done',i!==idx&&!stepIssue(k,i,data));
+  b.setAttribute('aria-current',i===idx?'step':'false');
+ });
+ $('#step-content').innerHTML=stepPanel(k);bindApplicationPanel(k);
+ if($('#challenge'))void setupChallenge();
+}
+function goStep(k,index,fromTab=false){if(pending)return;
+ capture(k);if(index===(steps[k]??0))return;
+ const top=$('#application-area').getBoundingClientRect().top;
+ // Preserve viewport for tab navigation; Continue/Back may need to return
+ // to the new section once when the previous form was scrolled below its top.
+ const target=!fromTab&&top<0?Math.max(0,window.scrollY+top-20):window.scrollY;
+ steps[k]=index;updateStep(k);
+ $('#step-heading').focus({preventScroll:true});
+ if(Math.abs(window.scrollY-target)>1)window.scrollTo({top:target,behavior:'instant'});
 }
 function validate(k,all=false){
  const form=$('#application');capture(k);
@@ -114,11 +134,13 @@ function validate(k,all=false){
  return true;
 }
 function success(k,id){return head(k)+`<section class="section"><div class="wrap"><div class="success" role="status"><div class="eyebrow">Application received · ${E(id)}</div><h2>Thank you for your interest!</h2><p>Your application has been received by the Planning Hub. The organizing team will review it and follow up. This is not a confirmed booking, appointment or financial commitment.</p><div class="actions"><button class="secondary" id="another">Submit another application</button><a class="button secondary" href="#home">Get involved</a></div></div></div></section>`;}
+function bindApplicationPanel(k){const form=$('#application');form.addEventListener('input',e=>{capture(k);if(!pending)delete requestIds[k];e.target.removeAttribute('aria-invalid');e.target.removeAttribute('aria-describedby');$('#form-error').textContent='';});if($('#back'))$('#back').onclick=()=>goStep(k,(steps[k]??0)-1);form.onsubmit=e=>{e.preventDefault();const idx=steps[k]??0,final=idx===sections[k].steps.length-1;if(!validate(k,final))return;if(!final){goStep(k,idx+1)}else{void submitApplication(k,form)}};}
 function render(k,scroll=true){clearChallenge();current=k;document.querySelectorAll('.links a').forEach(a=>{const active=a.getAttribute('href')==='#'+k;a.classList.toggle('active',active);if(active)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');});main.innerHTML=k==='home'?home():completed[k]?success(k,completed[k]):page(k);document.title=(sections[k]?.title|| 'Get involved')+' — Middlesex County Maker Fest';if(scroll){window.scrollTo(0,0);main.focus({preventScroll:true});}
- if(sections[k]&&!completed[k]){const form=$('#application');form.addEventListener('input',e=>{capture(k);if(!pending)delete requestIds[k];e.target.removeAttribute('aria-invalid');e.target.removeAttribute('aria-describedby');$('#form-error').textContent='';});document.querySelectorAll('[data-step]').forEach(b=>b.onclick=()=>goStep(k,Number(b.dataset.step)));if($('#back'))$('#back').onclick=()=>goStep(k,(steps[k]??0)-1);form.onsubmit=e=>{e.preventDefault();const idx=steps[k]??0,final=idx===sections[k].steps.length-1;if(!validate(k,final))return;if(!final){goStep(k,idx+1)}else{void submitApplication(k,form)}};}
+ if(sections[k]&&!completed[k]){bindApplicationPanel(k);document.querySelectorAll('[data-step]').forEach(b=>b.onclick=()=>goStep(k,Number(b.dataset.step),true));}
  if($('#challenge'))void setupChallenge();
  if($('#another'))$('#another').onclick=()=>{delete completed[k];delete drafts[k];delete steps[k];render(k)};
 
 }
 function route(initial=false){if(pending){location.hash=current;return;}if(sections[current])capture(current);let k=location.hash.slice(1)||'home';if(k==='paths'){if(current!=='home')render('home');requestAnimationFrame(()=>$('#paths')?.scrollIntoView());return;}render(k==='home'||Object.hasOwn(sections,k)?k:'home',!initial);}
 $('.skip').addEventListener('click',e=>{e.preventDefault();main.focus({preventScroll:true});main.scrollIntoView({block:'start'});});window.addEventListener('hashchange',()=>route());route(true);
+
